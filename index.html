@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3. Sınıf Alfabetik Sıralama Oyunu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #D2B48C; /* Ahşap masa rengi */
+            padding: 1rem;
+        }
+        .game-wrapper {
+             background-color: #fefefe; /* Kağıt beyazı */
+             background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 24px, #dce4f0 25px);
+             background-size: 100% 25px;
+             border-radius: 1.5rem;
+             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+             padding: 1.5rem;
+             position: relative;
+             overflow: hidden; /* Çizginin köşe yuvarlaklığına uymasını sağlar */
+        }
+        .chalkboard {
+            background-color: #4A6C4B; /* Tebeşir tahtası yeşili */
+            color: white;
+            border: 12px solid #8B4513; /* Ahşap çerçeve */
+            border-radius: 1rem;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3), inset 0 0 15px rgba(0,0,0,0.5);
+            padding: 1rem;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 180px;
+        }
+        .chalk-text {
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
+        }
+        .option-button {
+            background-color: #FEFBEA; /* Bej rengi */
+            color: #374151;
+            border-width: 0 0 6px 0;
+            border-style: solid;
+            transition: all 0.2s ease-in-out;
+            border-radius: 0.75rem;
+        }
+        .option-button:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .option-button:active {
+            transform: translateY(1px);
+            border-bottom-width: 2px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .feedback {
+            animation: fadeInOut 1.5s ease-in-out;
+        }
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; transform: scale(0.8); }
+            20%, 80% { opacity: 1; transform: scale(1); }
+        }
+        .star {
+            font-size: 3rem;
+            color: #FFD700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            transition: transform 0.5s ease;
+        }
+        .star.gray {
+            color: #b0b0b0;
+        }
+        .star.animate {
+           transform: scale(1.3) rotate(15deg);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+    <div class="game-wrapper w-full max-w-2xl mx-auto">
+        <div id="game-container">
+
+            <!-- Başlangıç Ekranı -->
+            <div id="start-screen" class="text-center p-8">
+                <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">3. Sınıf Alfabe Macerası</h1>
+                <p class="text-lg text-gray-600 mb-8">Alfabetik sıralama bilgini test etmeye hazır mısın?</p>
+                <button id="start-button" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform hover:scale-105 transition-transform">
+                    Başla!
+                </button>
+            </div>
+
+            <!-- Oyun Ekranı -->
+            <div id="game-screen" class="hidden">
+                <div class="flex justify-between items-center mb-3">
+                    <div id="lives" class="flex space-x-1 text-3xl">
+                        <!-- Canlar buraya gelecek -->
+                    </div>
+                    <div id="question-counter" class="text-lg font-bold text-gray-500"></div>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-4 mb-5">
+                    <div id="progress-bar" class="bg-yellow-400 h-4 rounded-full transition-all duration-300 ease-linear"></div>
+                </div>
+                <div class="chalkboard">
+                    <div id="question" class="text-2xl md:text-3xl text-center font-semibold chalk-text"></div>
+                </div>
+                <div id="options" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                    <!-- Seçenekler buraya gelecek -->
+                </div>
+            </div>
+
+            <!-- Bitiş Ekranı -->
+            <div id="end-screen" class="hidden text-center p-8">
+                <h1 id="end-title" class="text-4xl md:text-5xl font-bold text-gray-800 mb-4">Oyun Bitti!</h1>
+                <p class="text-xl text-gray-600 mb-6">Toplam Skorun: <span id="final-score" class="font-bold"></span></p>
+                <div id="stars" class="flex justify-center space-x-2 mb-8">
+                    <!-- Yıldızlar buraya gelecek -->
+                </div>
+                <button id="restart-button" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-full text-xl shadow-lg transform hover:scale-105 transition-transform">
+                    Yeniden Oyna
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doğru/Yanlış Uyarısı -->
+    <div id="feedback-container" class="fixed inset-0 flex items-center justify-center pointer-events-none"></div>
+
+
+    <script>
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const finalScoreEl = document.getElementById('final-score');
+        const starsEl = document.getElementById('stars');
+        const endTitleEl = document.getElementById('end-title');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const questionCounterEl = document.getElementById('question-counter');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const alphabet = ['A', 'B', 'C', 'Ç', 'D', 'E', 'F', 'G', 'Ğ', 'H', 'I', 'İ', 'J', 'K', 'L', 'M', 'N', 'O', 'Ö', 'P', 'R', 'S', 'Ş', 'T', 'U', 'Ü', 'V', 'Y', 'Z'];
+
+        const questions = [
+            { question: "Aşağıdaki sözcüklerden hangisi sözlükte diğerlerinden <strong>önce</strong> gelir?", options: ["Bulut", "Şimşek", "Yıldırım"], correctAnswer: "Bulut" },
+            { question: "Aşağıdaki sözcükler alfabetik sıraya konulduğunda hangisi <strong>ikinci</strong> sırada yer alır?", options: ["Sümbül", "Lale", "Gül"], correctAnswer: "Lale" },
+            { question: "'Atkı, mont, eldiven' kelimelerinin doğru alfabetik sıralaması hangisidir?", options: ["Atkı-Eldiven-Mont", "Mont-Atkı-Eldiven", "Eldiven-Mont-Atkı"], correctAnswer: "Atkı-Eldiven-Mont" },
+            { question: "Hangi kelime sözlükte diğerlerinden <strong>sonra</strong> gelir?", options: ["Pazar", "Perde", "Pınar"], correctAnswer: "Pınar" },
+            { question: "'Çaba, çanta, çakıl' kelimeleri sözlüğe göre sıralandığında en başta hangisi olur?", options: ["Çakıl", "Çanta", "Çaba"], correctAnswer: "Çaba" },
+            { question: "Alfabemizin 15. harfi hangisidir?", options: ["L", "M", "K"], correctAnswer: "L" },
+            { question: "Hangi kelime sözlükte en <strong>sonda</strong> yer alır?", options: ["Zeytin", "Peynir", "Ekmek"], correctAnswer: "Zeytin" },
+            { question: "Alfabemizde 'G' harfinden 4 sonra gelen harf hangisidir?", options: ["İ", "I", "J"], correctAnswer: "İ" },
+            { question: "'Hedef, hesap, hediye' kelimeleri sözlük sırasına konulursa hangisi <strong>ilk</strong> sırada yer alır?", options: ["Hesap", "Hedef", "Hediye"], correctAnswer: "Hedef" },
+            { question: "Aşağıdaki sıralamalardan hangisi alfabetik olarak <strong>doğrudur</strong>?", options: ["K-L-M-N", "V-R-Y-Z", "A-E-I-O"], correctAnswer: "K-L-M-N" },
+            { question: "'Kuzey, komedi, kemer' sözcükleri alfabetik sıralandığında hangisi en <strong>başta</strong> olur?", options: ["Kemer", "Komedi", "Kuzey"], correctAnswer: "Kemer" },
+            { question: "'Uzak, uzay, uzun' kelimeleri sözlük sırasına göre nasıl sıralanmalıdır?", options: ["Uzak-Uzay-Uzun", "Uzay-Uzak-Uzun", "Uzun-Uzak-Uzay"], correctAnswer: "Uzak-Uzay-Uzun" }
+        ];
+
+        let currentQuestionIndex;
+        let score;
+        let lives;
+        let shuffledQuestions;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function startGame() {
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 4;
+            shuffledQuestions = shuffleArray([...questions]);
+            
+            progressBar.style.width = '0%';
+
+            updateLives();
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex >= shuffledQuestions.length || lives <= 0) {
+                endGame();
+                return;
+            }
+
+            // Update progress bar & counter
+            const progressPercentage = ((currentQuestionIndex) / shuffledQuestions.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+            questionCounterEl.textContent = `Soru ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            questionEl.innerHTML = currentQuestion.question;
+            optionsEl.innerHTML = "";
+            
+            const optionBorderColors = ['border-red-500', 'border-blue-500', 'border-purple-500'];
+            const shuffledColors = shuffleArray([...optionBorderColors]);
+            const shuffledOptions = shuffleArray([...currentQuestion.options]);
+
+            shuffledOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = option;
+                button.classList.add(
+                    'option-button',
+                    'font-bold', 
+                    'py-4', 
+                    'px-5', 
+                    'text-lg', 
+                    'md:text-xl', 
+                    'w-full', 
+                    shuffledColors[index % shuffledColors.length]
+                );
+                button.addEventListener('click', () => selectAnswer(option));
+                optionsEl.appendChild(button);
+            });
+        }
+
+        function selectAnswer(selectedOption) {
+            const isCorrect = selectedOption === shuffledQuestions[currentQuestionIndex].correctAnswer;
+            
+            Array.from(optionsEl.children).forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                score += 10;
+                showFeedback(true);
+            } else {
+                lives--;
+                updateLives();
+                showFeedback(false);
+            }
+
+            // Update progress bar for the last question answered
+            const nextProgressPercentage = ((currentQuestionIndex + 1) / shuffledQuestions.length) * 100;
+            progressBar.style.width = `${nextProgressPercentage}%`;
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                displayQuestion();
+            }, 1500);
+        }
+
+        function showFeedback(isCorrect) {
+            const feedbackEl = document.createElement('div');
+            feedbackEl.textContent = isCorrect ? 'Doğru! 🎉' : 'Yanlış! 😟';
+            feedbackEl.classList.add('feedback', 'text-white', 'font-bold', 'text-3xl', 'py-4', 'px-8', 'rounded-full', 'shadow-xl');
+            feedbackEl.classList.add(isCorrect ? 'bg-green-500' : 'bg-red-500');
+            
+            feedbackContainer.innerHTML = '';
+            feedbackContainer.appendChild(feedbackEl);
+            
+            setTimeout(() => { feedbackContainer.innerHTML = ''; }, 1500);
+        }
+        
+        function updateLives() {
+            livesEl.innerHTML = '';
+            for (let i = 0; i < 4; i++) {
+                const heart = document.createElement('span');
+                heart.textContent = i < lives ? '❤️' : '🤍';
+                if (i >= lives) {
+                    heart.classList.add('opacity-40');
+                }
+                livesEl.appendChild(heart);
+            }
+        }
+
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+
+            if (score >= (shuffledQuestions.length - 2) * 10) {
+                 endTitleEl.textContent = "Harikasın! 🏆";
+            } else if (score >= shuffledQuestions.length * 5) {
+                endTitleEl.textContent = "Çok İyi! 😊";
+            } else {
+                 endTitleEl.textContent = "Tekrar Dene! 👍";
+            }
+
+            const totalQuestions = shuffledQuestions.length;
+            const correctAnswers = score / 10;
+            let starCount = 0;
+            if (correctAnswers / totalQuestions >= 0.8) starCount = 3;
+            else if (correctAnswers / totalQuestions >= 0.5) starCount = 2;
+            else if (correctAnswers > 0) starCount = 1;
+
+            starsEl.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const star = document.createElement('span');
+                star.textContent = '⭐';
+                star.classList.add('star');
+                if (i >= starCount) star.classList.add('gray');
+                 starsEl.appendChild(star);
+            }
+            
+            setTimeout(() => {
+                Array.from(starsEl.children).forEach((star, index) => {
+                   if(!star.classList.contains('gray')) {
+                        setTimeout(() => { star.classList.add('animate'); }, index * 300);
+                   }
+                });
+            }, 200);
+        }
+
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
